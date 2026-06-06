@@ -10,7 +10,6 @@
 #include <linux/sched/task.h>
 #include <linux/cpufreq.h>
 #elif KERNEL_VERSION(4, 19, 0) <= CFG80211_VERSION_CODE
-#include <cpu_ctrl.h>
 #include <topo_ctrl.h>
 #include <linux/soc/mediatek/mtk-pm-qos.h>
 #include <helio-dvfsrc-opp.h>
@@ -22,7 +21,6 @@
 		mtk_pm_qos_remove_request(_req)
 #define pm_qos_request mtk_pm_qos_request
 #define PM_QOS_DDR_OPP MTK_PM_QOS_DDR_OPP
-#define ppm_limit_data cpu_ctrl_data
 #else
 #include <cpu_ctrl.h>
 #include <topo_ctrl.h>
@@ -171,25 +169,6 @@ void kalSetCpuFreq(IN int32_t freq)
 	list_for_each_entry(wReq, &wlan_policy_list, list) {
 		freq_qos_update_request(&wReq->qos_req, freq);
 	}
-#else
-	int32_t i = 0;
-	struct ppm_limit_data *freq_to_set;
-	uint32_t u4ClusterNum = topo_ctrl_get_nr_clusters();
-
-	freq_to_set = kmalloc_array(u4ClusterNum, sizeof(struct ppm_limit_data),
-			GFP_KERNEL);
-	if (!freq_to_set)
-		return;
-
-	for (i = 0; i < u4ClusterNum; i++) {
-		freq_to_set[i].min = freq;
-		freq_to_set[i].max = freq;
-	}
-
-	update_userlimit_cpu_freq(CPU_KIR_WIFI,
-		u4ClusterNum, freq_to_set);
-
-	kfree(freq_to_set);
 #endif
 }
 
