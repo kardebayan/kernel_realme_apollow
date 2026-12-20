@@ -74,3 +74,5 @@ obj-$(CONFIG_DRM_PANEL_NT36532_DSI_VDO_TIANMA) += panel-nt36532-dsi-vdo-tianma.o
 obj-$(CONFIG_BACKLIGHT_KTZ8866) += ktz8866.o
 obj-$(CONFIG_DRM_PANEL_NT36532_DSI_VDO_BOE_6382) += panel-nt36532-dsi-vdo-boe-6382.o
 
+obj-$(CONFIG_DRM_PANEL_OPLUS20609_TIANMA_NT36672C_CPHY_VDO) += panel-oplus20609_tianma_nt36672c_cphy_vdo.o
+obj-$(CONFIG_DRM_PANEL_OPLUS20609_TIANMA_ILI7807S_CPHY_VDO) += panel-oplus20609_tianma_ili7807s_cphy_vdo.o
