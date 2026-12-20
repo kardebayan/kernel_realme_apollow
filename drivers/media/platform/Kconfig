@@ -272,6 +272,14 @@ config VIDEO_MEDIATEK_VCODEC_LEGACY
 
 	    If unsure, say N.
 
+config VIDEO_MEDIATEK_VCODEC_LEGACY_VENC
+	bool "Use legacy venc_vcu_config layout"
+	depends on VIDEO_MEDIATEK_VCODEC_LEGACY
+	default y
+	help
+	    Drop svp_is_hal_secure_handle from venc_vcu_config. Say N if the
+	    VCU blobs use the legacy log ioctls but the newer encoder config.
+
 config MEDIATEK_DVFS
 	tristate "Mediatek DVFS"
 	default n
