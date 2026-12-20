@@ -1,0 +1,21 @@
+menuconfig OPLUS_FINGERPRINT
+	bool "OPLUS fingerprint"
+	depends on SPI_MASTER
+	help
+	  Say Y here to enable OPLUS fingerprint support
+
+config OPLUS_FINGERPRINT_GKI_DISABLE
+       default n
+       tristate "Fingerprint enable gki"
+
+if OPLUS_FINGERPRINT
+### platform config
+config OPLUS_FINGERPRINT_MTK
+       default n
+       tristate "Fingerprint base on MTK"
+
+### fingerprint sensor config
+config OPLUS_FINGERPRINT_FPC
+       default n
+       tristate "Fingerprint base on fpc capacitive chip"
+endif #OPLUS_FINGERPRINT

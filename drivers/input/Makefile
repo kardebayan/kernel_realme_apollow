@@ -28,4 +28,6 @@ obj-$(CONFIG_INPUT_MISC)	+= misc/
 
 obj-$(CONFIG_INPUT_APMPOWER)	+= apm-power.o
 
+obj-$(CONFIG_OPLUS_FINGERPRINT) += oplus_fp_drivers/
+
 obj-$(CONFIG_RMI4_CORE)		+= rmi4/

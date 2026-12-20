@@ -210,6 +210,8 @@ source "drivers/input/serio/Kconfig"
 
 source "drivers/input/gameport/Kconfig"
 
+source "drivers/input/oplus_fp_drivers/Kconfig"
+
 endmenu
 
 endmenu
