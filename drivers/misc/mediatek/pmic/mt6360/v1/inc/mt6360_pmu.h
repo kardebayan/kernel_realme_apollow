@@ -83,6 +83,9 @@ struct mt6360_pmu_irq_desc {
 #define MT6360_PMU_CHG_CTRL16			(0x20)
 #define MT6360_PMU_CHG_AICC_RESULT		(0x21)
 #define MT6360_PMU_DEVICE_TYPE			(0x22)
+#ifdef CONFIG_OPLUS_HVDCP_SUPPORT
+#define HVDCP_DEVICE_TYPE			(0x23)
+#endif
 #define MT6360_PMU_DCP_CONTROL			(0x24)
 #define MT6360_PMU_USB_STATUS1			(0x27)
 #define MT6360_PMU_DPDM_CTRL			(0x28)
@@ -274,12 +277,6 @@ static inline int mt6360_pmu_reg_clr_bits(struct mt6360_pmu_info *mpi,
 {
 	return mt6360_pmu_reg_update_bits(mpi, addr, mask, 0);
 }
-#if 0
-#define mt6360_pmu_reg_set_bits(info, addr, mask) \
-			mt6360_pmu_reg_update_bits(info, addr, mask, mask)
-#define mt6360_pmu_reg_clr_bits(info, addr, mask) \
-			mt6360_pmu_reg_update_bits(info, addr, mask, 0)
-#endif
 extern int mt6360_pmu_reg_block_read(struct mt6360_pmu_info *mpi,
 				     u8 addr, u8 len, u8 *dst);
 extern int mt6360_pmu_reg_block_write(struct mt6360_pmu_info *mpi,

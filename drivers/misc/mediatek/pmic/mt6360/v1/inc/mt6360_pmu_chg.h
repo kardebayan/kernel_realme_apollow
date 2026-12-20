@@ -24,6 +24,7 @@ struct mt6360_chg_platform_data {
 	u32 aicc_once;
 	u32 post_aicc;
 	u32 batoc_notify;
+	u32 pp_sense_l;
 	const char *chg_name;
 };
 
@@ -101,6 +102,8 @@ struct mt6360_chg_platform_data {
 #define MT6360_MASK_DCDTOUTEN	BIT(6)
 #define MT6360_SHFT_DCDTOUTEN	6
 
+#define MT6360_MASK_DCD_TIMEOUT         (0x30)
+#define MT6360_SHIFT_DCD_TIMEOUT        4
 /* MT6360_PMU_USB_STATUS1 : 0x27 */
 #define MT6360_MASK_USB_STATUS	(0x70)
 #define MT6360_SHFT_USB_STATUS	(4)
@@ -133,9 +136,6 @@ struct mt6360_chg_platform_data {
 #define MT6360_MASK_EOC_RST	BIT(7)
 #define MT6360_MASK_DISCHG	BIT(2)
 #define MT6360_SHFT_DISCHG	(2)
-
-/* MT6360_PMU_CHG_HIDDEN_CTRL22 : 0x45 */
-#define MT6360_MASK_BATOVP_LVL (0x60)
 
 /* MT6360_PMU_CHG_STAT : 0x4A */
 #define MT6360_MASK_CHG_STAT	(0xC0)
