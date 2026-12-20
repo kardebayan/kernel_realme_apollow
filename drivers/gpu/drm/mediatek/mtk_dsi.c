@@ -55,6 +55,8 @@
 #endif
 /* ************end bridge ic ************* */
 
+extern unsigned long esd_flag;
+
 #define DSI_START 0x00
 #define SKEWCAL_START BIT(4)
 #define SLEEPOUT_START BIT(2)
@@ -1094,6 +1096,9 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
 		goto err_refcount;
 	}
 
+	if (dsi->ext && dsi->ext->funcs && dsi->ext->funcs->panel_poweron)
+		dsi->ext->funcs->panel_poweron(dsi->panel);
+
 	if (dsi->ext) {
 		if (dsi->ext->params->is_cphy)
 			mtk_mipi_tx_cphy_lane_config(dsi->phy, dsi->ext,
@@ -1984,6 +1989,10 @@ static void mtk_dsi_poweroff(struct mtk_dsi *dsi)
 	writel(0, dsi->regs + DSI_CMDQ0);
 
 	phy_power_off(dsi->phy);
+
+	if (dsi->ext && dsi->ext->funcs && dsi->ext->funcs->panel_poweroff)
+		dsi->ext->funcs->panel_poweroff(dsi->panel);
+
 	DDPDBG("%s -\n", __func__);
 }
 
@@ -2860,6 +2869,11 @@ static void mtk_output_dsi_enable(struct mtk_dsi *dsi,
 			DDPPR_ERR("failed to prepare the panel\n");
 			return;
 		}
+
+		if (esd_flag && dsi->ext && dsi->ext->funcs &&
+		    dsi->ext->funcs->esd_backlight_recovery)
+			dsi->ext->funcs->esd_backlight_recovery(dsi,
+					mipi_dsi_dcs_write_gce2, NULL);
 
 		fps_chg_index = mtk_crtc->fps_change_index;
 

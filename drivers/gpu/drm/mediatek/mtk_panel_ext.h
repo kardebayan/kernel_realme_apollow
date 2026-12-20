@@ -298,6 +298,10 @@ struct mtk_panel_funcs {
 		unsigned int dst_mode, enum MTK_PANEL_MODE_SWITCH_STAGE stage);
 	int (*get_virtual_heigh)(void);
 	int (*get_virtual_width)(void);
+	int (*panel_poweron)(struct drm_panel *panel);
+	int (*panel_poweroff)(struct drm_panel *panel);
+	int (*esd_backlight_recovery)(void *dsi_drv, dcs_write_gce cb,
+		void *handle);
 	/**
 	 * @doze_enable_start:
 	 *

@@ -35,7 +35,12 @@
 #endif
 
 #define ESD_TRY_CNT 5
-#define ESD_CHECK_PERIOD 2000 /* ms */
+#define ESD_CHECK_PERIOD 5000 /* ms */
+
+extern unsigned int ffl_backlight_backup;
+
+unsigned long esd_flag;
+EXPORT_SYMBOL(esd_flag);
 
 /* pinctrl implementation */
 long _set_state(struct drm_crtc *crtc, const char *name)
@@ -525,7 +530,7 @@ static int mtk_drm_esd_check_worker_kthread(void *data)
 			(atomic_read(&esd_ctx->target_time) ||
 			(panel_ext->params->cust_esd_check == 0) &&
 			 (esd_ctx->chk_mode == READ_EINT)));
-		if (ret < 0) {
+		if (ret < 0 || ffl_backlight_backup <= 1) {
 			DDPINFO("[ESD]check thread waked up accidently\n");
 			continue;
 		}
@@ -550,10 +555,12 @@ static int mtk_drm_esd_check_worker_kthread(void *data)
 			if (!ret) /* success */
 				break;
 
+			esd_flag = 1;
 			DDPPR_ERR(
 				"[ESD]esd check fail, will do esd recovery. try=%d\n",
 				i);
 			mtk_drm_esd_recover(crtc);
+			esd_flag = 0;
 			recovery_flg = 1;
 		} while (++i < ESD_TRY_CNT);
 

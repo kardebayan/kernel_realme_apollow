@@ -478,6 +478,9 @@ struct DISP_PQ_PARAM {
 #define DRM_MTK_HDMI_AUDIO_CONFIG	0x3C
 #define DRM_MTK_HDMI_GET_CAPABILITY	0x3D
 
+#define DRM_MTK_GET_PQ_CAPS 0x54
+#define DRM_MTK_SET_PQ_CAPS 0x55
+
 #define DRM_MTK_DEBUG_LOG			0x3E
 #define DRM_MTK_GET_PANELS_INFO 0x5a
 
@@ -717,6 +720,16 @@ struct DRM_DISP_WRITE_REG {
 	unsigned int reg;
 	unsigned int val;
 	unsigned int mask;
+};
+
+struct drm_mtk_ccorr_caps {
+	unsigned int ccorr_bit;
+	unsigned int ccorr_number;
+	unsigned int ccorr_linear;//1st byte:high 4 bit:CCORR1,low 4 bit:CCORR0
+};
+
+struct mtk_drm_pq_caps_info {
+	struct drm_mtk_ccorr_caps ccorr_caps;
 };
 
 #define GET_PANELS_STR_LEN 64

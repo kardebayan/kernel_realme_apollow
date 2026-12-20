@@ -686,6 +686,8 @@ static void bl_cmdq_cb(struct cmdq_cb_data data)
 	kfree(cb_data);
 }
 
+unsigned int ffl_backlight_backup;
+
 int mtk_drm_setbacklight(struct drm_crtc *crtc, unsigned int level)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
@@ -719,6 +721,8 @@ int mtk_drm_setbacklight(struct drm_crtc *crtc, unsigned int level)
 
 		return -EINVAL;
 	}
+
+	ffl_backlight_backup = level;
 
 	mtk_drm_idlemgr_kick(__func__, crtc, 0);
 
@@ -2173,7 +2177,7 @@ static unsigned int overlap_to_bw(struct drm_crtc *crtc,
 	unsigned int overlap_num)
 {
 	unsigned int bw_base = mtk_drm_primary_frame_bw(crtc);
-	unsigned int bw = bw_base * overlap_num / 2;
+	unsigned int bw = bw_base * overlap_num * 80 / 200; //mtk patch for reduce power
 
 	return bw;
 }
@@ -5317,7 +5321,7 @@ void mtk_drm_crtc_suspend(struct drm_crtc *crtc)
 
 /* disable engine secure state */
 #if defined(CONFIG_MTK_SEC_VIDEO_PATH_SUPPORT)
-	if (index == 2 && mtk_crtc->sec_on) {
+	if ((index == 0 || index == 2) && mtk_crtc->sec_on) {
 		mtk_crtc_disable_secure_state(crtc);
 		mtk_crtc->sec_on = false;
 	}
@@ -7860,6 +7864,26 @@ int mtk_drm_crtc_get_sf_fence_ioctl(struct drm_device *dev, void *data,
 		 tl, args->fence_idx,
 		 args->fence_fd);
 	return ret;
+}
+
+int mtk_drm_ioctl_get_pq_caps(struct drm_device *dev, void *data,
+	struct drm_file *file_priv)
+{
+	struct mtk_drm_pq_caps_info *pq_info = data;
+
+	pq_info->ccorr_caps.ccorr_bit = 12;
+	pq_info->ccorr_caps.ccorr_number  = 1;
+	pq_info->ccorr_caps.ccorr_linear = 0x01;
+	return 0;
+}
+
+int mtk_drm_ioctl_set_pq_caps(struct drm_device *dev, void *data,
+	struct drm_file *file_priv)
+{
+	struct mtk_drm_pq_caps_info *pq_info = data;
+
+	DDPINFO("%s:ccorr linear:0x%x\n", __func__, pq_info->ccorr_caps.ccorr_linear);
+	return 0;
 }
 
 static int __crtc_need_composition_wb(struct drm_crtc *crtc)
