@@ -31,12 +31,14 @@ enum led_brightness {
 	LED_ON		= 1,
 	LED_HALF	= 127,
 	LED_FULL	= 255,
+	LED_MIN		= 1,
 };
 
 struct led_classdev {
 	const char		*name;
 	enum led_brightness	 brightness;
 	enum led_brightness	 max_brightness;
+	enum led_brightness	 min_brightness;
 	int			 flags;
 
 	/* Lower 16 bits reflect status */

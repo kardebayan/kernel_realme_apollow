@@ -82,6 +82,15 @@ static ssize_t max_brightness_show(struct device *dev,
 }
 static DEVICE_ATTR_RO(max_brightness);
 
+static ssize_t min_brightness_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct led_classdev *led_cdev = dev_get_drvdata(dev);
+
+	return sprintf(buf, "%u\n", led_cdev->min_brightness);
+}
+static DEVICE_ATTR_RO(min_brightness);
+
 #ifdef CONFIG_LEDS_TRIGGERS
 static DEVICE_ATTR(trigger, 0644, led_trigger_show, led_trigger_store);
 static struct attribute *led_trigger_attrs[] = {
@@ -96,6 +105,7 @@ static const struct attribute_group led_trigger_group = {
 static struct attribute *led_class_attrs[] = {
 	&dev_attr_brightness.attr,
 	&dev_attr_max_brightness.attr,
+	&dev_attr_min_brightness.attr,
 	NULL,
 };
 
@@ -301,6 +311,9 @@ int of_led_classdev_register(struct device *parent, struct device_node *np,
 #endif
 	if (!led_cdev->max_brightness)
 		led_cdev->max_brightness = LED_FULL;
+
+	if (!led_cdev->min_brightness)
+		led_cdev->min_brightness = LED_MIN;
 
 	led_update_brightness(led_cdev);
 
