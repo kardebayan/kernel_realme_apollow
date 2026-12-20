@@ -1326,6 +1326,15 @@ config SND_SOC_AW87339
 	  PMIC device which has no speaker protection
 	  function.
 
+config SND_SOC_SIA8109
+	bool "SI-IN SIA81xx speaker amplifier"
+	depends on I2C
+	help
+	  Config of SI-IN SIA81xx speaker amplifier.
+	  It is a speaker amp which connect with MTK
+	  PMIC device which has no speaker protection
+	  function.
+
 config SND_SOC_LM4857
 	tristate
 
