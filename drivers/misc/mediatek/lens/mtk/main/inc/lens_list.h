@@ -386,4 +386,30 @@ extern int GT9772AF_Release(struct inode *a_pstInode, struct file *a_pstFile);
 extern int GT9772AF_PowerDown(struct i2c_client *pstAF_I2Cclient,
 				int *pAF_Opened);
 extern int GT9772AF_GetFileName(unsigned char *pFileName);
+#define AK7375CAF_SetI2Cclient AK7375CAF_SetI2Cclient_Main
+#define AK7375CAF_Ioctl AK7375CAF_Ioctl_Main
+#define AK7375CAF_Release AK7375CAF_Release_Main
+#define AK7375CAF_PowerDown AK7375CAF_PowerDown_Main
+#define AK7375CAF_GetFileName AK7375CAF_GetFileName_Main
+extern int AK7375CAF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
+				spinlock_t *pAF_SpinLock, int *pAF_Opened);
+extern long AK7375CAF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
+				unsigned long a_u4Param);
+extern int AK7375CAF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int AK7375CAF_PowerDown(struct i2c_client *pstAF_I2Cclient,
+				int *pAF_Opened);
+extern int AK7375CAF_GetFileName(unsigned char *pFileName);
+#define B0954P65AF_SetI2Cclient B0954P65AF_SetI2Cclient_Main
+#define B0954P65AF_Ioctl B0954P65AF_Ioctl_Main
+#define B0954P65AF_Release B0954P65AF_Release_Main
+#define B0954P65AF_PowerDown B0954P65AF_PowerDown_Main
+#define B0954P65AF_GetFileName B0954P65AF_GetFileName_Main
+extern int B0954P65AF_SetI2Cclient(struct i2c_client *pstAF_I2Cclient,
+				spinlock_t *pAF_SpinLock, int *pAF_Opened);
+extern long B0954P65AF_Ioctl(struct file *a_pstFile, unsigned int a_u4Command,
+				unsigned long a_u4Param);
+extern int B0954P65AF_Release(struct inode *a_pstInode, struct file *a_pstFile);
+extern int B0954P65AF_PowerDown(struct i2c_client *pstAF_I2Cclient,
+				int *pAF_Opened);
+extern int B0954P65AF_GetFileName(unsigned char *pFileName);
 #endif
