@@ -33,6 +33,7 @@ obj-y				+= ../common/$(COMMON_VERSION)/imgsensor_legacy.o
 obj-y				+= ../common/$(COMMON_VERSION)/imgsensor_proc.o
 obj-y				+= ../common/$(COMMON_VERSION)/imgsensor_sensor_list.o
 obj-y				+= ../common/$(COMMON_VERSION)/seninf.o
+obj-y				+= ../common/$(COMMON_VERSION)/imgsensor_eeprom.o
 ifneq ($(ARCH_MTK_PROJECT), k6833v1_64_mt6317)
 obj-y				+= ../common/$(COMMON_VERSION)/imgsensor_pwr_seq.o
 endif
@@ -84,7 +85,7 @@ endif
 subdir-ccflags-y		+= -I$(IMGSENSOR_DRIVER_PATH)/common/$(COMMON_VERSION)/camera_hw
 
 # Enable parallelism
-# subdir-ccflags-y += -DSENSOR_PARALLEISM
+subdir-ccflags-y += -DSENSOR_PARALLEISM
 
 ifneq (,$(wildcard $(IMGSENSOR_DRIVER_PATH)/$(CONFIG_MTK_PLATFORM_SENSOR)/seninf_$(MTK_DERIVED_PLATFORM)))
 subdir-ccflags-y += -I$(IMGSENSOR_DRIVER_PATH)/$(CONFIG_MTK_PLATFORM_SENSOR)/seninf_$(MTK_DERIVED_PLATFORM)/

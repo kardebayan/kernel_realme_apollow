@@ -26,6 +26,9 @@ char * const imgsensor_hw_pin_names[] = {
 #endif
 	"vcamd",
 	"vcamio",
+#ifdef CONFIG_MACH_MT6833
+	"vcamaf",
+#endif
 #ifdef MIPI_SWITCH
 	"mipi_switch_en",
 	"mipi_switch_sel",

@@ -1177,6 +1177,71 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 	},
 #endif
 
+#if defined(S5KGM1ST_MIPI_RAW_APOLLOF)
+	{
+		SENSOR_DRVNAME_S5KGM1ST_MIPI_RAW_APOLLOF,
+		{
+			{RST, Vol_Low, 1},
+			{AVDD, Vol_2800, 0},
+			{DVDD, Vol_1100, 0},
+			{DOVDD, Vol_1800, 1},
+			{RST, Vol_High, 2},
+			{AFVDD, Vol_2800, 0},
+			{SensorMCLK, Vol_High, 1}
+		},
+	},
+#endif
+#if defined(S5K3P9SP_MIPI_RAW_APOLLOF)
+	{
+		SENSOR_DRVNAME_S5K3P9SP_MIPI_RAW_APOLLOF,
+		{
+			{RST, Vol_Low, 1},
+			{AVDD, Vol_2800, 0},
+			{DVDD, Vol_1100, 0},
+			{DOVDD, Vol_1800, 1},
+			{SensorMCLK, Vol_High, 1},
+			{RST, Vol_High, 2}
+		},
+	},
+#endif
+#if defined(OV02B10_MIPI_RAW_APOLLOF)
+	{
+		SENSOR_DRVNAME_OV02B10_MIPI_RAW_APOLLOF,
+		{
+			{RST, Vol_Low, 1},
+			{DOVDD, Vol_1800, 1},
+			{AVDD, Vol_2800, 5},
+			{SensorMCLK, Vol_High, 0},
+			{RST, Vol_High, 10}
+		},
+	},
+#endif
+#if defined(OV02B1B_MIPI_MONO_APOLLOF)
+	{
+		SENSOR_DRVNAME_OV02B1B_MIPI_MONO_APOLLOF,
+		{
+			{RST, Vol_Low, 1},
+			{DOVDD, Vol_1800, 1},
+			{AVDD, Vol_2800, 5},
+			{RST, Vol_High, 4},
+			{SensorMCLK, Vol_High, 1}
+		},
+	},
+#endif
+#if defined(OV64B_MIPI_RAW_APOLLOF)
+	{
+		SENSOR_DRVNAME_OV64B_MIPI_RAW_APOLLOF,
+		{
+			{RST, Vol_Low, 1},
+			{SensorMCLK, Vol_High, 1},
+			{AVDD, Vol_2800, 2},
+			{DOVDD, Vol_1800, 1},
+			{DVDD, Vol_1100, 5},
+			{RST, Vol_High, 5},
+			{AFVDD, Vol_2800, 0}
+		},
+	},
+#endif
 	/* add new sensor before this line */
 	{NULL,},
 };

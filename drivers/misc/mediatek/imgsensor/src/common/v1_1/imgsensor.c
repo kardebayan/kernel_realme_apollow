@@ -51,6 +51,9 @@
 #if defined(CONFIG_MTK_CAM_SECURE_I2C)
 #include "imgsensor_ca.h"
 #endif
+#ifdef CONFIG_OPLUS_DEVICE_IFNO
+#include <soc/oplus/device_info.h>
+#endif
 
 static DEFINE_MUTEX(gimgsensor_mutex);
 static DEFINE_MUTEX(gimgsensor_open_mutex);
@@ -89,6 +92,31 @@ void IMGSENSOR_PROFILE(struct timeval *ptv, char *tag)
 {
 }
 #endif
+
+void register_imgsensor_deviceinfo(char *name, char *version, u8 module_id)
+{
+#ifdef CONFIG_OPLUS_DEVICE_IFNO
+	static const char * const manufacture[] = {
+		[0x01] = "Sunny",
+		[0x02] = "Truly",
+		[0x03] = "Semco",
+		[0x04] = "Liteon",
+		[0x05] = "Qtech",
+		[0x06] = "Ofilm",
+		[0x07] = "Shine",
+		[0x09] = "HLT",
+	};
+	const char *vendor = NULL;
+
+	if (name == NULL || version == NULL)
+		return;
+
+	if (module_id < ARRAY_SIZE(manufacture))
+		vendor = manufacture[module_id];
+
+	register_device_proc(name, version, (char *)(vendor ? vendor : "None"));
+#endif
+}
 
 /******************************************************************************
  * sensor function adapter
@@ -1796,7 +1824,6 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 		}
 		break;
 	case SENSOR_FEATURE_GET_PDAF_DATA:
-	case SENSOR_FEATURE_GET_4CELL_DATA:
 		{
 #define PDAF_DATA_SIZE 4096
 			char *pPdaf_data = NULL;
@@ -1846,6 +1873,62 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 			kfree(pPdaf_data);
 			*(pFeaturePara_64 + 1) = (uintptr_t) usr_ptr;
 		}
+		break;
+	case SENSOR_FEATURE_GET_4CELL_DATA:
+		{
+#define FCELL_DATA_SIZE 8192
+			char *p4cell_data = NULL;
+			unsigned long long *pFeaturePara_64 =
+				(unsigned long long *)pFeaturePara;
+			usr_ptr =
+				(void *)(uintptr_t) (*(pFeaturePara_64 + 1));
+			buf_sz =
+				(kal_uint32) (*(pFeaturePara_64 + 2));
+
+			if (FeatureParaLen < 3 * sizeof(unsigned long long)) {
+				PK_DBG("FeatureParaLen is too small %d\n", FeatureParaLen);
+				kfree(pFeaturePara);
+				return -EINVAL;
+			}
+			/* buffer size exam */
+			if (buf_sz > FCELL_DATA_SIZE) {
+				kfree(pFeaturePara);
+				PK_PR_ERR(
+				"buffer size (%u) can't larger than %d bytes\n",
+					  buf_sz, FCELL_DATA_SIZE);
+				return -EINVAL;
+			}
+
+			p4cell_data = kmalloc(
+				sizeof(char) * FCELL_DATA_SIZE, GFP_KERNEL);
+			if (p4cell_data == NULL) {
+				kfree(pFeaturePara);
+				PK_PR_ERR(" ioctl allocate mem failed\n");
+				return -ENOMEM;
+			}
+			memset(p4cell_data, 0xff, sizeof(char) * FCELL_DATA_SIZE);
+
+			if (pFeaturePara_64 != NULL)
+				*(pFeaturePara_64 + 1) = (uintptr_t) p4cell_data;
+
+			ret = imgsensor_sensor_feature_control(psensor,
+					pFeatureCtrl->FeatureId,
+					(unsigned char *)pFeaturePara,
+					(unsigned int *)&FeatureParaLen);
+
+			if (copy_to_user((void __user *)usr_ptr,
+					 (void *)p4cell_data, buf_sz)) {
+				PK_DBG("[CAMERA_HW]ERROR: copy_to_user fail\n");
+			}
+			kfree(p4cell_data);
+			*(pFeaturePara_64 + 1) = (uintptr_t) usr_ptr;
+		}
+		break;
+	/* No oplus eeprom data table, reject like stock does on 216A0 */
+	case SENSOR_FEATURE_GET_EEPROM_COMDATA:
+	case SENSOR_FEATURE_GET_EEPROM_STEREODATA:
+	case SENSOR_FEATURE_GET_DISTORTIONPARAMS:
+		ret = ERROR_MSDK_IS_ACTIVATED;
 		break;
 	case SENSOR_FEATURE_SET_LSC_TBL:
 		{

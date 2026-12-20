@@ -34,6 +34,47 @@ struct REGULATOR_CTRL regulator_control[REGULATOR_TYPE_MAX_NUM] = {
 
 static struct REGULATOR reg_instance;
 
+#ifdef CONFIG_MACH_MT6833
+/* The main AF supply is a single vcammainaf supply on the kd_camera_hw node */
+static struct regulator *vcammainaf;
+static bool vcammainaf_on;
+
+static enum IMGSENSOR_RETURN regulator_set_mainaf(
+	enum IMGSENSOR_HW_PIN_STATE pin_state)
+{
+	int volt;
+
+	if (vcammainaf == NULL ||
+	    pin_state < IMGSENSOR_HW_PIN_STATE_LEVEL_0 ||
+	    pin_state >= IMGSENSOR_HW_PIN_STATE_LEVEL_HIGH)
+		return IMGSENSOR_RETURN_ERROR;
+
+	if (pin_state == IMGSENSOR_HW_PIN_STATE_LEVEL_0) {
+		if (vcammainaf_on && regulator_disable(vcammainaf)) {
+			PK_PR_ERR("[regulator]fail to disable vcammainaf\n");
+			return IMGSENSOR_RETURN_ERROR;
+		}
+		vcammainaf_on = false;
+		return IMGSENSOR_RETURN_SUCCESS;
+	}
+
+	if (vcammainaf_on)
+		return IMGSENSOR_RETURN_SUCCESS;
+
+	volt = regulator_voltage[pin_state - IMGSENSOR_HW_PIN_STATE_LEVEL_0];
+	if (regulator_set_voltage(vcammainaf, volt, volt))
+		PK_PR_ERR("[regulator]fail to set vcammainaf %d\n", volt);
+
+	if (regulator_enable(vcammainaf)) {
+		PK_PR_ERR("[regulator]fail to enable vcammainaf\n");
+		return IMGSENSOR_RETURN_ERROR;
+	}
+	vcammainaf_on = true;
+
+	return IMGSENSOR_RETURN_SUCCESS;
+}
+#endif
+
 static enum IMGSENSOR_RETURN regulator_init(
 	void *pinstance,
 	struct IMGSENSOR_HW_DEVICE_COMMON *pcommon)
@@ -68,6 +109,15 @@ static enum IMGSENSOR_RETURN regulator_init(
 			atomic_set(&preg->enable_cnt[idx][type], 0);
 		}
 	}
+
+#ifdef CONFIG_MACH_MT6833
+	vcammainaf = regulator_get_optional(&pcommon->pplatform_device->dev,
+					    "vcammainaf");
+	if (IS_ERR(vcammainaf)) {
+		vcammainaf = NULL;
+		PK_INFO("ERROR: regulator vcammainaf fail!\n");
+	}
+#endif
 	return IMGSENSOR_RETURN_SUCCESS;
 }
 
@@ -93,6 +143,10 @@ static enum IMGSENSOR_RETURN regulator_release(void *pinstance)
 			}
 		}
 	}
+
+#ifdef CONFIG_MACH_MT6833
+	regulator_set_mainaf(IMGSENSOR_HW_PIN_STATE_LEVEL_0);
+#endif
 	return IMGSENSOR_RETURN_SUCCESS;
 }
 
@@ -107,6 +161,10 @@ static enum IMGSENSOR_RETURN regulator_set(
 	int reg_type_offset;
 	atomic_t             *enable_cnt;
 
+#ifdef CONFIG_MACH_MT6833
+	if (pin == IMGSENSOR_HW_PIN_AFVDD)
+		return regulator_set_mainaf(pin_state);
+#endif
 
 	if (pin > IMGSENSOR_HW_PIN_DOVDD   ||
 	    pin < IMGSENSOR_HW_PIN_AVDD    ||

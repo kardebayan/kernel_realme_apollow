@@ -604,6 +604,18 @@
 #define SENSOR_DRVNAME_OV13B10_MIPI_RAW         "ov13b10_mipi_raw"
 #define SENSOR_DRVNAME_OV02B10_MIPI_RAW         "ov02b10_mipi_raw"
 
+/* realme 216A0 */
+#define S5KGM1ST_SENSOR_ID_APOLLOF               0xF8D7
+#define SENSOR_DRVNAME_S5KGM1ST_MIPI_RAW_APOLLOF "s5kgm1st_mipi_raw_apollof"
+#define S5K3P9SP_SENSOR_ID_APOLLOF               0x310C
+#define SENSOR_DRVNAME_S5K3P9SP_MIPI_RAW_APOLLOF "s5k3p9sp_mipi_raw_apollof"
+#define OV02B10_SENSOR_ID_APOLLOF                0x0034
+#define SENSOR_DRVNAME_OV02B10_MIPI_RAW_APOLLOF "ov02b10_mipi_raw_apollof"
+#define OV02B1B_SENSOR_ID_APOLLOF                0x0035
+#define SENSOR_DRVNAME_OV02B1B_MIPI_MONO_APOLLOF "ov02b1b_mipi_mono_apollof"
+#define OV64B_SENSOR_ID_APOLLOF                  0x5669
+#define SENSOR_DRVNAME_OV64B_MIPI_RAW_APOLLOF "ov64b_mipi_raw_apollof"
+
 /******************************************************************************
  *
  ******************************************************************************/
