@@ -167,6 +167,12 @@ int set_shutdown_cond(int shutdown_cond)
 		now_is_kpoc, now_current, now_is_charging,
 		shutdown_cond_flag, vbat);
 
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+	/* oplus charger owns low battery and overheat shutdown */
+	pr_err("%s: vooc_project, return directly\n", __func__);
+	return 0;
+#endif
+
 	if (shutdown_cond_flag == 1)
 		return 0;
 
@@ -348,9 +354,11 @@ static int shutdown_event_handler(struct shutdown_controller *sdd)
 		polling++;
 		if (duraction.tv_sec >= SHUTDOWN_TIME) {
 			bm_err("dlpt shutdown\n");
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 			mutex_lock(&system_transition_mutex);
 			kernel_power_off();
 			mutex_unlock(&system_transition_mutex);
+#endif
 			return next_waketime(polling);
 		}
 	}

@@ -389,7 +389,11 @@ int pe40_init_state(void)
 	}
 
 	/* disable charger */
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+	charger_enable_powerpath(false);
+#else
 	charger_force_disable_powerpath(true);
+#endif
 
 	msleep(500);
 
@@ -421,7 +425,11 @@ int pe40_init_state(void)
 		cap.output_ma);
 
 	/*enable charger*/
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+	charger_enable_powerpath(true);
+#else
 	charger_force_disable_powerpath(false);
+#endif
 
 	msleep(100);
 

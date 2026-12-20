@@ -45,6 +45,13 @@
 
 #include "mtk_charger_intf.h"
 
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+#include <linux/delay.h>
+#define CHG_DETECT_DELAY 450
+extern bool oplus_chg_wake_update_work(void);
+extern int oplus_get_chg_unwakelock(void);
+#endif
+
 int check_cable_in;
 struct tag_bootmode {
 	u32 size;
@@ -92,6 +99,9 @@ struct chg_type_info {
 	struct workqueue_struct *chg_in_wq;
 	struct work_struct chg_in_work;
 	bool ignore_usb;
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+	unsigned int chgdet_mdelay;
+#endif
 	bool plugin;
 	bool bypass_chgdet;
 #ifdef CONFIG_MACH_MT6771
@@ -149,12 +159,14 @@ struct mt_charger {
 	struct power_supply_desc chg_desc;
 	struct power_supply_config chg_cfg;
 	struct power_supply *chg_psy;
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	struct power_supply_desc ac_desc;
 	struct power_supply_config ac_cfg;
 	struct power_supply *ac_psy;
 	struct power_supply_desc usb_desc;
 	struct power_supply_config usb_cfg;
 	struct power_supply *usb_psy;
+#endif
 	struct chg_type_info *cti;
 	#ifdef CONFIG_EXTCON_USB_CHG
 	struct usb_extcon_info *extcon_info;
@@ -301,12 +313,25 @@ static int mt_charger_set_property(struct power_supply *psy,
 		return 0;
 	case POWER_SUPPLY_PROP_CHARGE_TYPE:
 		mtk_chg->chg_type = val->intval;
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+		if (mtk_chg->chg_type != CHARGER_UNKNOWN) {
+			struct power_supply *battery_psy =
+				power_supply_get_by_name("battery");
+
+			if (battery_psy) {
+				power_supply_changed(battery_psy);
+				power_supply_put(battery_psy);
+			}
+			oplus_chg_wake_update_work();
+		}
+#else
 		if (mtk_chg->chg_type != CHARGER_UNKNOWN)
 			charger_manager_force_disable_power_path(
 				cti->chg_consumer, MAIN_CHARGER, false);
 		else if (!cti->tcpc_kpoc)
 			charger_manager_force_disable_power_path(
 				cti->chg_consumer, MAIN_CHARGER, true);
+#endif
 		break;
 	default:
 		return -EINVAL;
@@ -318,7 +343,11 @@ static int mt_charger_set_property(struct power_supply *psy,
 		/* usb */
 		if ((mtk_chg->chg_type == STANDARD_HOST) ||
 			(mtk_chg->chg_type == CHARGING_HOST) ||
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 			(mtk_chg->chg_type == NONSTANDARD_CHARGER)) {
+#else
+			((mtk_chg->chg_type == NONSTANDARD_CHARGER) && oplus_get_chg_unwakelock() == 0)) {
+#endif
 				mt_usb_connect_v1();
 			#ifdef CONFIG_EXTCON_USB_CHG
 			info->vbus_state = 1;
@@ -338,15 +367,18 @@ static int mt_charger_set_property(struct power_supply *psy,
 			&info->wq_detcable, info->debounce_jiffies);
 	#endif
 
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 #ifdef CONFIG_MACH_MT6771
 	power_supply_changed(mtk_chg->chg_psy);
 #endif
 	power_supply_changed(mtk_chg->ac_psy);
 	power_supply_changed(mtk_chg->usb_psy);
+#endif
 
 	return 0;
 }
 
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 static int mt_ac_get_property(struct power_supply *psy,
 	enum power_supply_property psp, union power_supply_propval *val)
 {
@@ -395,11 +427,13 @@ static int mt_usb_get_property(struct power_supply *psy,
 
 	return 0;
 }
+#endif
 
 static enum power_supply_property mt_charger_properties[] = {
 	POWER_SUPPLY_PROP_ONLINE,
 };
 
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 static enum power_supply_property mt_ac_properties[] = {
 	POWER_SUPPLY_PROP_ONLINE,
 };
@@ -409,6 +443,7 @@ static enum power_supply_property mt_usb_properties[] = {
 	POWER_SUPPLY_PROP_CURRENT_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 };
+#endif
 
 static void tcpc_power_off_work_handler(struct work_struct *work)
 {
@@ -446,6 +481,7 @@ static int pd_tcp_notifier_call(struct notifier_block *pnb,
 	struct chg_type_info *cti = container_of(pnb,
 		struct chg_type_info, pd_nb);
 	int vbus = 0;
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	struct power_supply *ac_psy = power_supply_get_by_name("ac");
 	struct power_supply *usb_psy = power_supply_get_by_name("usb");
 	struct mt_charger *mtk_chg_ac;
@@ -471,6 +507,7 @@ static int pd_tcp_notifier_call(struct notifier_block *pnb,
 		chr_err("%s, fail to get mtk_chg_usb\n", __func__);
 		return NOTIFY_BAD;
 	}
+#endif
 
 	switch (event) {
 	case TCP_NOTIFY_SINK_VBUS:
@@ -485,6 +522,9 @@ static int pd_tcp_notifier_call(struct notifier_block *pnb,
 		    noti->typec_state.new_state == TYPEC_ATTACHED_NORP_SRC)) {
 			pr_info("%s USB Plug in, pol = %d\n", __func__,
 					noti->typec_state.polarity);
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+			cti->chgdet_mdelay = CHG_DETECT_DELAY;
+#endif
 			plug_in_out_handler(cti, true, false);
 		} else if ((noti->typec_state.old_state == TYPEC_ATTACHED_SNK ||
 		    noti->typec_state.old_state == TYPEC_ATTACHED_CUSTOM_SRC ||
@@ -495,6 +535,8 @@ static int pd_tcp_notifier_call(struct notifier_block *pnb,
 				vbus = battery_get_vbus();
 				pr_info("%s KPOC Plug out, vbus = %d\n",
 					__func__, vbus);
+				/* oplus charger handles KPOC power off */
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 				mtk_chg_ac->chg_type = CHARGER_UNKNOWN;
 				mtk_chg_usb->chg_type = CHARGER_UNKNOWN;
 				power_supply_changed(ac_psy);
@@ -502,17 +544,27 @@ static int pd_tcp_notifier_call(struct notifier_block *pnb,
 				queue_work_on(cpumask_first(cpu_online_mask),
 					      cti->pwr_off_wq,
 					      &cti->pwr_off_work);
+#endif
 				break;
 			}
 			pr_info("%s USB Plug out\n", __func__);
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+			cti->chgdet_mdelay = 0;
+#endif
 			plug_in_out_handler(cti, false, false);
 		} else if (noti->typec_state.old_state == TYPEC_ATTACHED_SRC &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SNK) {
 			pr_info("%s Source_to_Sink\n", __func__);
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+			cti->chgdet_mdelay = 0;
+#endif
 			plug_in_out_handler(cti, true, true);
 		}  else if (noti->typec_state.old_state == TYPEC_ATTACHED_SNK &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SRC) {
 			pr_info("%s Sink_to_Source\n", __func__);
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+			cti->chgdet_mdelay = 0;
+#endif
 			plug_in_out_handler(cti, false, true);
 		}
 		break;
@@ -526,6 +578,9 @@ static int chgdet_task_threadfn(void *data)
 	struct chg_type_info *cti = data;
 	bool attach = false, ignore_usb = false;
 	int ret = 0;
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+	unsigned int ms = 0;
+#endif
 	struct power_supply *psy = power_supply_get_by_name("charger");
 	union power_supply_propval val = {.intval = 0};
 
@@ -549,7 +604,13 @@ static int chgdet_task_threadfn(void *data)
 		atomic_set(&cti->chgdet_cnt, 0);
 		attach = cti->chgdet_en;
 		ignore_usb = cti->ignore_usb;
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+		ms = cti->chgdet_mdelay;
+#endif
 		mutex_unlock(&cti->chgdet_lock);
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+		mdelay(ms);
+#endif
 
 		if (attach && ignore_usb) {
 			cti->bypass_chgdet = true;
@@ -744,6 +805,7 @@ static int mt_charger_probe(struct platform_device *pdev)
 	mt_chg->chg_desc.get_property = mt_charger_get_property;
 	mt_chg->chg_cfg.drv_data = mt_chg;
 
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	mt_chg->ac_desc.name = "ac";
 	mt_chg->ac_desc.type = POWER_SUPPLY_TYPE_MAINS;
 	mt_chg->ac_desc.properties = mt_ac_properties;
@@ -757,6 +819,7 @@ static int mt_charger_probe(struct platform_device *pdev)
 	mt_chg->usb_desc.num_properties = ARRAY_SIZE(mt_usb_properties);
 	mt_chg->usb_desc.get_property = mt_usb_get_property;
 	mt_chg->usb_cfg.drv_data = mt_chg;
+#endif
 
 	mt_chg->chg_psy = power_supply_register(&pdev->dev,
 		&mt_chg->chg_desc, &mt_chg->chg_cfg);
@@ -767,6 +830,7 @@ static int mt_charger_probe(struct platform_device *pdev)
 		return ret;
 	}
 
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	mt_chg->ac_psy = power_supply_register(&pdev->dev, &mt_chg->ac_desc,
 		&mt_chg->ac_cfg);
 	if (IS_ERR(mt_chg->ac_psy)) {
@@ -784,6 +848,7 @@ static int mt_charger_probe(struct platform_device *pdev)
 		ret = PTR_ERR(mt_chg->usb_psy);
 		goto err_usb_psy;
 	}
+#endif
 
 	cti = devm_kzalloc(&pdev->dev, sizeof(*cti), GFP_KERNEL);
 	if (!cti) {
@@ -872,10 +937,12 @@ static int mt_charger_probe(struct platform_device *pdev)
 err_get_tcpc_dev:
 	devm_kfree(&pdev->dev, cti);
 err_no_mem:
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	power_supply_unregister(mt_chg->usb_psy);
 err_usb_psy:
 	power_supply_unregister(mt_chg->ac_psy);
 err_ac_psy:
+#endif
 	power_supply_unregister(mt_chg->chg_psy);
 	return ret;
 }
@@ -886,8 +953,10 @@ static int mt_charger_remove(struct platform_device *pdev)
 	struct chg_type_info *cti = mt_charger->cti;
 
 	power_supply_unregister(mt_charger->chg_psy);
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	power_supply_unregister(mt_charger->ac_psy);
 	power_supply_unregister(mt_charger->usb_psy);
+#endif
 
 	pr_info("%s\n", __func__);
 	if (cti->chgdet_task) {
@@ -917,8 +986,10 @@ static int mt_charger_resume(struct device *dev)
 	}
 
 	power_supply_changed(mt_charger->chg_psy);
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	power_supply_changed(mt_charger->ac_psy);
 	power_supply_changed(mt_charger->usb_psy);
+#endif
 
 	return 0;
 }
@@ -959,8 +1030,20 @@ bool upmu_is_chr_det(void)
 /* Legacy api to prevent build error */
 bool pmic_chrdet_status(void)
 {
+#ifndef CONFIG_OPLUS_CHARGER_MTK
 	if (upmu_is_chr_det())
 		return true;
+#else
+	if (upmu_is_chr_det()) {
+		if (mt_usb_is_device()) {
+			pr_err("[%s],Charger exist and USB is not host\n", __func__);
+			return true;
+		} else {
+			pr_err("[%s],Charger exist but USB is host, now skip\n", __func__);
+			return false;
+		}
+	}
+#endif
 
 	pr_notice("%s: No charger\n", __func__);
 	return false;

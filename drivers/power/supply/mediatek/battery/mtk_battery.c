@@ -660,7 +660,7 @@ void battery_update(struct battery_data *bat_data)
 	bat_data->BAT_HEALTH = POWER_SUPPLY_HEALTH_GOOD;
 	bat_data->BAT_PRESENT = 1;
 
-#if defined(CONFIG_MTK_DISABLE_GAUGE)
+#if defined(CONFIG_MTK_DISABLE_GAUGE) || defined(CONFIG_OPLUS_CHARGER)
 	return;
 #endif
 
@@ -4434,7 +4434,7 @@ static int __init battery_probe(struct platform_device *dev)
 	mtk_battery_init(dev);
 
 	/* Power supply class */
-#if !defined(CONFIG_MTK_DISABLE_GAUGE)
+#if !defined(CONFIG_MTK_DISABLE_GAUGE) && !defined(CONFIG_OPLUS_CHARGER)
 	battery_main.psy =
 		power_supply_register(
 			&(dev->dev), &battery_main.psd, NULL);
@@ -4562,6 +4562,7 @@ static int __init battery_probe(struct platform_device *dev)
 		IS_ENABLED(CONFIG_MTK_DISABLE_GAUGE)) {
 		bm_err("disable GM 3.0\n");
 		disable_fg();
+		pmic_set_register_value(PMIC_RG_FGADC_RST_SRC_SEL, 0);
 	} else if (is_recovery_mode())
 		battery_recovery_init();
 
