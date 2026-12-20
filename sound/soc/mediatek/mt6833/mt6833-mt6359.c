@@ -24,6 +24,10 @@
 
 #ifdef CONFIG_SND_SOC_SIA8109
 #include "sia81xx_common.h"
+#include "sia81xx_aux_dev_if.h"
+
+extern void sia81xx_start(void);
+extern void sia81xx_stop(void);
 #endif
 
 /*
@@ -83,6 +87,80 @@ static int mt6833_spk_i2s_in_type_get(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+#ifdef CONFIG_SND_SOC_SIA8109
+/* Read by the oplus audio HAL, first value is the PA type (2: sia81xx) */
+#define AUDIO_EXTERN_CONFIG_MAX_NUM 4
+static int audio_extern[AUDIO_EXTERN_CONFIG_MAX_NUM];
+
+static void mt6833_read_audio_extern_config(struct platform_device *pdev)
+{
+	int count, ret;
+
+	count = of_property_count_u32_elems(pdev->dev.of_node,
+					    "audio_extern_config");
+	if (count <= 0 || count > AUDIO_EXTERN_CONFIG_MAX_NUM)
+		return;
+
+	ret = of_property_read_u32_array(pdev->dev.of_node,
+					 "audio_extern_config",
+					 audio_extern, count);
+	if (ret)
+		dev_err(&pdev->dev, "%s(), read audio_extern_config fail %d\n",
+			__func__, ret);
+}
+
+static int mt6833_audio_extern_config_info(struct snd_kcontrol *kcontrol,
+					   struct snd_ctl_elem_info *uinfo)
+{
+	uinfo->type = SNDRV_CTL_ELEM_TYPE_INTEGER;
+	uinfo->count = AUDIO_EXTERN_CONFIG_MAX_NUM;
+	uinfo->value.integer.min = 0;
+	uinfo->value.integer.max = 0x7fffffff;
+	return 0;
+}
+
+static int mt6833_audio_extern_config_get(struct snd_kcontrol *kcontrol,
+					  struct snd_ctl_elem_value *ucontrol)
+{
+	int i;
+
+	for (i = 0; i < AUDIO_EXTERN_CONFIG_MAX_NUM; i++)
+		ucontrol->value.integer.value[i] = audio_extern[i];
+	return 0;
+}
+
+static int speaker_mute;
+static int spk_amp_on;
+
+static const char *const mt6833_spk_mute_str[] = {"Off", "On"};
+static const struct soc_enum mt6833_spk_mute_enum =
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(mt6833_spk_mute_str),
+			    mt6833_spk_mute_str);
+
+static int mt6833_spk_mute_get(struct snd_kcontrol *kcontrol,
+			       struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = speaker_mute;
+	return 0;
+}
+
+static int mt6833_spk_mute_put(struct snd_kcontrol *kcontrol,
+			       struct snd_ctl_elem_value *ucontrol)
+{
+	int mute = !!ucontrol->value.integer.value[0];
+
+	if (mute == speaker_mute)
+		return 0;
+
+	speaker_mute = mute;
+	if (speaker_mute)
+		sia81xx_stop();
+	else if (spk_amp_on)
+		sia81xx_start();
+	return 1;
+}
+#endif /* CONFIG_SND_SOC_SIA8109 */
+
 static int mt6833_mt6359_spk_amp_event(struct snd_soc_dapm_widget *w,
 				       struct snd_kcontrol *kcontrol,
 				       int event)
@@ -100,7 +178,9 @@ static int mt6833_mt6359_spk_amp_event(struct snd_soc_dapm_widget *w,
 #endif
 
 #ifdef CONFIG_SND_SOC_SIA8109
-		sia81xx_start();
+		spk_amp_on = 1;
+		if (!speaker_mute)
+			sia81xx_start();
 #endif
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
@@ -110,6 +190,7 @@ static int mt6833_mt6359_spk_amp_event(struct snd_soc_dapm_widget *w,
 #endif
 
 #ifdef CONFIG_SND_SOC_SIA8109
+		spk_amp_on = 0;
 		sia81xx_stop();
 #endif
 		break;
@@ -138,6 +219,17 @@ static const struct snd_kcontrol_new mt6833_mt6359_controls[] = {
 		     mt6833_spk_i2s_out_type_get, NULL),
 	SOC_ENUM_EXT("MTK_SPK_I2S_IN_TYPE_GET", mt6833_spk_type_enum[1],
 		     mt6833_spk_i2s_in_type_get, NULL),
+#ifdef CONFIG_SND_SOC_SIA8109
+	SOC_ENUM_EXT("Speaker_Mute_Switch", mt6833_spk_mute_enum,
+		     mt6833_spk_mute_get, mt6833_spk_mute_put),
+	{
+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+		.name = "OPLUS_AUDIO_EXTERN_CONFIG",
+		.access = SNDRV_CTL_ELEM_ACCESS_READ,
+		.info = mt6833_audio_extern_config_info,
+		.get = mt6833_audio_extern_config_get,
+	},
+#endif
 };
 
 /*
@@ -1108,6 +1200,14 @@ static int mt6833_mt6359_dev_probe(struct platform_device *pdev)
 	}
 
 	card->dev = &pdev->dev;
+
+#ifdef CONFIG_SND_SOC_SIA8109
+	mt6833_read_audio_extern_config(pdev);
+	ret = soc_aux_init_only_sia81xx(pdev, card);
+	if (ret)
+		dev_err(&pdev->dev, "%s(), sia81xx aux init fail %d\n",
+			__func__, ret);
+#endif
 
 	dev_info(&pdev->dev, "%s(), devm_snd_soc_register_card\n", __func__);
 
