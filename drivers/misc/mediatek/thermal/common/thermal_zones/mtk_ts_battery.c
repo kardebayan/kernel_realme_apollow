@@ -424,8 +424,6 @@ struct thermal_cooling_device *cdev, unsigned long state)
 		/* To trigger data abort to reset the system
 		 * for thermal protection.
 		 */
-		//BUG();
-		kernel_power_off();
 	}
 	return 0;
 }

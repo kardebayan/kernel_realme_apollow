@@ -347,3 +347,5 @@ ifneq ($(CONFIG_MTK_BIF_SUPPORT),)
 obj-$(CONFIG_THERMAL) += mtk_ts_bif.o
 endif
 endif
+
+obj-$(CONFIG_HORAE_THERMAL_SHELL) += mtk_ts_ntc_cust.o

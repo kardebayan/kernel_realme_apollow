@@ -89,7 +89,12 @@ struct thermal_cooling_device *cdev, unsigned long state)
 		/* To trigger data abort to reset the system
 		 * for thermal protection.
 		 */
-		BUG();
+
+		if (mtk_thermal_get_temp(MTK_THERMAL_SENSOR_CPU) < 130000) {
+			tscpu_printk("%s,reasnoble temperature CPU T=%d, BTS T=%d\n", __func__,
+			mtk_thermal_get_temp(MTK_THERMAL_SENSOR_CPU),
+			mtk_thermal_get_temp(MTK_THERMAL_SENSOR_AP));
+		}
 #endif
 
 	}
