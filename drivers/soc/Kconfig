@@ -19,4 +19,7 @@ source "drivers/soc/versatile/Kconfig"
 source "drivers/soc/xilinx/Kconfig"
 source "drivers/soc/zte/Kconfig"
 
+source "drivers/soc/oplus/device_info/Kconfig"
+source "drivers/soc/oplus/system/oplus_project/Kconfig"
+
 endmenu
