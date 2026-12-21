@@ -2144,8 +2144,6 @@ static int mt_rcv_event(struct snd_soc_dapm_widget *w,
 
 	switch (event) {
 	case SND_SOC_DAPM_PRE_PMU:
-		/* Enable AUD_ZCD */
-		zcd_enable(priv, true, DEVICE_RCV);
 
 		/* Disable handset short-circuit protection */
 		regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON6, 0x0010);
@@ -2178,12 +2176,14 @@ static int mt_rcv_event(struct snd_soc_dapm_widget *w,
 		regmap_write(priv->regmap, MT6359_ZCD_CON3,
 			     priv->ana_gain[AUDIO_ANALOG_VOLUME_HSOUTL]);
 
-		/* Enable Audio DAC  */
-		regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON0, 0x0009);
+		/* Enable Audio DAC R */
+		regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON0,
+				RG_AUDDACRPWRUP_VAUDP32_MASK_SFT |
+				RG_AUD_DAC_PWR_UP_VA32_MASK_SFT, 0x0006);
 		/* Enable low-noise mode of DAC */
 		regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON9, 0x0001);
-		/* Switch HS MUX to audio DAC */
-		regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON6, 0x009b);
+		/* Switch HS MUX to audio DAC R */
+		regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON6, 0x0097);
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* HS mux to open */
@@ -2191,9 +2191,10 @@ static int mt_rcv_event(struct snd_soc_dapm_widget *w,
 				   RG_AUDHSMUXINPUTSEL_VAUDP32_MASK_SFT,
 				   RCV_MUX_OPEN);
 
-		/* Disable Audio DAC */
+		/* Disable Audio DAC R */
 		regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON0,
-				   0x000f, 0x0000);
+				RG_AUDDACRPWRUP_VAUDP32_MASK_SFT |
+				RG_AUD_DAC_PWR_UP_VA32_MASK_SFT, 0x0000);
 
 		/* decrease HS gain to minimum gain step by step */
 		regmap_write(priv->regmap, MT6359_ZCD_CON3, DL_GAIN_N_40DB);
@@ -2273,14 +2274,17 @@ static int mt_lo_event(struct snd_soc_dapm_widget *w,
 					 __func__, priv->dev_counter[DEVICE_HP]);
 				break;
 			}
-			/* Enable DACL and switch HP MUX to open*/
-			regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON0, 0x3009);
+			/* Enable Audio DAC L */
+			regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON0,
+					RG_AUDDACLPWRUP_VAUDP32_MASK_SFT |
+					RG_AUD_DAC_PWL_UP_VA32_MASK_SFT, 0x0009);
 			/* Disable low-noise mode of DAC */
 			regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON9, 0xf200);
 			usleep_range(100, 120);
 
-			/* Switch LOL MUX to DACL */
-			regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON7, 0x0117);
+			/* Switch LOL MUX to audio DAC L */
+			regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON7,
+					0x3 << 2, 0x1 << 2);
 		} else if (mux == LO_MUX_3RD_DAC) {
 			/* Enable Audio DAC (3rd DAC) */
 			regmap_write(priv->regmap, MT6359_AUDDEC_ANA_CON7, 0x3113);
@@ -2298,9 +2302,10 @@ static int mt_lo_event(struct snd_soc_dapm_widget *w,
 				   RG_AUDLOLMUXINPUTSEL_VAUDP32_MASK_SFT,
 				   LO_MUX_OPEN);
 		if (priv->mux_select[MUX_LO] == LO_MUX_L_DAC) {
-			/* Disable Audio DAC */
+			/* Disable Audio DAC L */
 			regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON0,
-					   0x000f, 0x0000);
+					RG_AUDDACLPWRUP_VAUDP32_MASK_SFT |
+					RG_AUD_DAC_PWL_UP_VA32_MASK_SFT, 0x0000);
 			/* Disable HP driver core circuits */
 			regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON0,
 					   0x3 << 4, 0x0);
@@ -2457,10 +2462,10 @@ static int mt_mic_bias_0_event(struct snd_soc_dapm_widget *w,
 			break;
 		}
 
-		/* MISBIAS0 = 1P9V */
+		/* MISBIAS0 = 2P5V */
 		regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON15,
 				   RG_AUDMICBIAS0VREF_MASK_SFT,
-				   MIC_BIAS_1P9 << RG_AUDMICBIAS0VREF_SFT);
+				   MIC_BIAS_2P5 << RG_AUDMICBIAS0VREF_SFT);
 		/* vow low power select */
 		regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON15,
 				   RG_AUDMICBIAS0LOWPEN_MASK_SFT,
@@ -2496,8 +2501,9 @@ static int mt_mic_bias_1_event(struct snd_soc_dapm_widget *w,
 			regmap_write(priv->regmap,
 				     MT6359_AUDENC_ANA_CON16, 0x0160);
 		else
+			/* setting micbias 2.8V after recording */
 			regmap_write(priv->regmap,
-				     MT6359_AUDENC_ANA_CON16, 0x0060);
+				     MT6359_AUDENC_ANA_CON16, 0x3060);
 
 		/* vow low power select */
 		regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON16,
@@ -2543,10 +2549,10 @@ static int mt_mic_bias_2_event(struct snd_soc_dapm_widget *w,
 			break;
 		}
 
-		/* MISBIAS2 = 1P9V */
+		/* MISBIAS2 = 2P5V */
 		regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON17,
 				   RG_AUDMICBIAS2VREF_MASK_SFT,
-				   MIC_BIAS_1P9 << RG_AUDMICBIAS2VREF_SFT);
+				   MIC_BIAS_2P5 << RG_AUDMICBIAS2VREF_SFT);
 		/* vow low power select */
 		regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON17,
 				   RG_AUDMICBIAS2LOWPEN_MASK_SFT,
@@ -6626,11 +6632,6 @@ static int mt6359_codec_init_reg(struct mt6359_priv *priv)
 	regmap_update_bits(priv->regmap, MT6359_AUDDEC_ANA_CON7,
 			   RG_AUDLOLSCDISABLE_VAUDP32_MASK_SFT,
 			   0x1 << RG_AUDLOLSCDISABLE_VAUDP32_SFT);
-
-	/* Set HP_EINT trigger level to 2.0v */
-	regmap_update_bits(priv->regmap, MT6359_AUDENC_ANA_CON19,
-			   RG_EINTCOMPVTH_MASK_SFT,
-			   0x2 << RG_EINTCOMPVTH_SFT);
 
 	/* set gpio */
 	gpio_smt_set(priv);
