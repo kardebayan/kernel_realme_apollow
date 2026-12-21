@@ -26,6 +26,13 @@
 #include "tcpm.h"
 #endif
 
+/* Add for single_bat_svooc OTG */
+extern int is_vooc_support_single_batt_svooc(void);
+extern void vooc_enable_cp_for_otg(int en);
+extern bool oplus_otgctl_by_buckboost(void);
+extern void oplus_otg_enable_by_buckboost(void);
+extern void oplus_otg_disable_by_buckboost(void);
+
 #ifdef CONFIG_MTK_USB_TYPEC_U3_MUX
 #include "mux_switch.h"
 #endif
@@ -258,27 +265,39 @@ static int mtk_usb_extcon_set_vbus_v1(bool is_on) {
 #if defined(CONFIG_MTK_GAUGE_VERSION) && (CONFIG_MTK_GAUGE_VERSION == 30)
 	pr_info("%s: is_on=%d\n", __func__, is_on);
 	if (is_on) {
-		charger_dev_enable_otg(primary_charger, true);
-		charger_dev_set_boost_current_limit(primary_charger,
-			1500000);
-		#if 0
-		{// # workaround
-			charger_dev_kick_wdt(primary_charger);
-			enable_boost_polling(true);
+/* Modify for OTG */
+
+		printk("typec vbus_on\n");
+		if (is_vooc_support_single_batt_svooc() == true){
+			vooc_enable_cp_for_otg(1);
 		}
-		#endif
+
+		if (oplus_otgctl_by_buckboost()) {
+			oplus_otg_enable_by_buckboost();
+		} else {
+			charger_dev_enable_otg(primary_charger, true);
+			charger_dev_set_boost_current_limit(primary_charger,
+				1100000);
+		}
 	} else {
-		charger_dev_enable_otg(primary_charger, false);
-		#if 0
-			//# workaround
-			enable_boost_polling(false);
-		#endif
+/* Modify for OTG */
+		if (oplus_otgctl_by_buckboost()) {
+			oplus_otg_disable_by_buckboost();
+		} else {
+			charger_dev_enable_otg(primary_charger, false);
+		}
+
+		if (is_vooc_support_single_batt_svooc() == true){
+			vooc_enable_cp_for_otg(0);
+		}
+
 	}
 #else
 	if (is_on) {
 		charger_dev_enable_otg(primary_charger, true);
+/* Modify for OTG */
 		charger_dev_set_boost_current_limit(primary_charger,
-			1500000);
+			1100000);
 	} else {
 		charger_dev_enable_otg(primary_charger, false);
 	}
