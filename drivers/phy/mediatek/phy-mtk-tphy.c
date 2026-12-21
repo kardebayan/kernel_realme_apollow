@@ -1571,8 +1571,12 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
 				     enum phy_mode mode)
 {
 	struct u2phy_banks *u2_banks = &instance->u2_banks;
+	static struct device_node *of_node;
 	struct device *dev = &instance->phy->dev;
 	u32 tmp;
+
+	of_node = of_find_compatible_node(NULL, NULL, "mediatek,phy_tuning");
+	dev_info(tphy->dev, "%s mode(%d)\n", __func__, mode);
 
 	tmp = readl(u2_banks->com + U3P_U2PHYDTM1);
 	switch (mode) {
@@ -1599,6 +1603,12 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
 				 &instance->eq_leq_shift);
 		device_property_read_u32(dev, "mediatek,rev4",
 				 &instance->rev4);
+		if (of_node) {
+			of_property_read_u32(of_node, "eye-vrt", &instance->eye_vrt);
+			of_property_read_u32(of_node, "eye-term", &instance->eye_term);
+			of_property_read_u32(of_node, "eye-rev6", &instance->eye_rev6);
+			of_property_read_u32(of_node, "eye-disc", &instance->eye_disc);
+		}
 		u2_phy_props_set(tphy, instance);
 		break;
 	case PHY_MODE_USB_HOST:
@@ -1627,6 +1637,16 @@ static void u2_phy_instance_set_mode(struct mtk_tphy *tphy,
 				 &instance->eq_leq_shift);
 		device_property_read_u32(dev, "mediatek,rev4",
 				 &instance->rev4);
+		if (of_node) {
+			of_property_read_u32(of_node, "host-eye-vrt",
+					&instance->eye_vrt);
+			of_property_read_u32(of_node, "host-eye-term",
+					&instance->eye_term);
+			of_property_read_u32(of_node, "host-eye-rev6",
+					&instance->eye_rev6);
+			of_property_read_u32(of_node, "host-eye-disc",
+					&instance->eye_disc);
+		}
 		u2_phy_props_set(tphy, instance);
 		break;
 	case PHY_MODE_USB_OTG:
