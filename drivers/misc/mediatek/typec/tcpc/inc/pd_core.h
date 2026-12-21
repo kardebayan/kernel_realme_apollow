@@ -664,6 +664,8 @@
 #define USB_VID_DIRECTCHARGE	0x29cf  /* direct charge */
 #define USB_VID_MQP		0x1748
 
+#define USB_VID_OPLUS		0x22D9
+
 /* PD counter definitions */
 #define PD_MESSAGE_ID_COUNT	7
 #define PD_HARD_RESET_COUNT	2

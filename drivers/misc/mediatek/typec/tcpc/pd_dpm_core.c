@@ -83,6 +83,10 @@ static const struct svdm_svid_ops svdm_svid_ops[] = {
 		.reset_state = dc_reset_state,
 	},
 #endif	/* CONFIG_USB_PD_ALT_MODE_RTDC */
+	{
+		.name = "Oplus",
+		.svid = USB_VID_OPLUS,
+	},
 };
 
 int dpm_check_supported_modes(void)
@@ -1032,7 +1036,7 @@ void pd_dpm_ufp_request_svid_info(struct pd_port *pd_port)
 {
 	bool ack = false;
 
-	if (pd_is_support_modal_operation(pd_port))
+	if (pd_port->svid_data_cnt > 0 && pd_is_support_modal_operation(pd_port))
 		ack = (dpm_vdm_get_svid(pd_port) == USB_SID_PD);
 
 	if (!ack) {

@@ -493,6 +493,7 @@ struct tcpc_device {
 
 	/* TypeC Shield Protection */
 #ifdef CONFIG_WATER_DETECTION
+        bool wd_already;
 	int usbid_calib;
 	int bootmode;
 #endif /* CONFIG_WATER_DETECTION */

@@ -132,86 +132,6 @@ static inline int typec_enable_vconn(struct tcpc_device *tcpc)
 	return tcpci_set_vconn(tcpc, true);
 }
 
-/*
- * [BLOCK] TYPEC Connection State Definition
- */
-
-enum TYPEC_CONNECTION_STATE {
-	typec_disabled = 0,
-	typec_errorrecovery,
-
-	typec_unattached_snk,
-	typec_unattached_src,
-
-	typec_attachwait_snk,
-	typec_attachwait_src,
-
-	typec_attached_snk,
-	typec_attached_src,
-
-#ifdef CONFIG_TYPEC_CAP_TRY_SOURCE
-	/* Require : Assert Rp
-	 * Exit(-> Attached.SRC) : Detect Rd (tPDDebounce).
-	 * Exit(-> TryWait.SNK) : Not detect Rd after tDRPTry
-	 */
-	typec_try_src,
-
-	/* Require : Assert Rd
-	 * Exit(-> Attached.SNK) : Detect Rp (tCCDebounce) and Vbus present.
-	 * Exit(-> Unattached.SNK) : Not detect Rp (tPDDebounce)
-	 */
-
-	typec_trywait_snk,
-	typec_trywait_snk_pe,
-#endif
-
-#ifdef CONFIG_TYPEC_CAP_TRY_SINK
-
-	/* Require : Assert Rd
-	 * Wait for tDRPTry and only then begin monitoring CC.
-	 * Exit (-> Attached.SNK) : Detect Rp (tPDDebounce) and Vbus present.
-	 * Exit (-> TryWait.SRC) : Not detect Rp for tPDDebounce.
-	 */
-	typec_try_snk,
-
-	/*
-	 * Require : Assert Rp
-	 * Exit (-> Attached.SRC) : Detect Rd (tCCDebounce)
-	 * Exit (-> Unattached.SNK) : Not detect Rd after tDRPTry
-	 */
-
-	typec_trywait_src,
-	typec_trywait_src_pe,
-#endif	/* CONFIG_TYPEC_CAP_TRY_SINK */
-
-	typec_audioaccessory,
-#ifdef CONFIG_TYPEC_CAP_DBGACC
-	typec_debugaccessory,
-#endif	/* CONFIG_TYPEC_CAP_DBGACC */
-
-#ifdef CONFIG_TYPEC_CAP_DBGACC_SNK
-	typec_attached_dbgacc_snk,
-#endif	/* CONFIG_TYPEC_CAP_DBGACC_SNK */
-
-#ifdef CONFIG_TYPEC_CAP_CUSTOM_SRC
-	typec_attached_custom_src,
-#endif	/* CONFIG_TYPEC_CAP_CUSTOM_SRC */
-
-#ifdef CONFIG_TYPEC_CAP_NORP_SRC
-	typec_attached_norp_src,
-#endif	/* CONFIG_TYPEC_CAP_NORP_SRC */
-
-#ifdef CONFIG_TYPEC_CAP_ROLE_SWAP
-	typec_role_swap,
-#endif	/* CONFIG_TYPEC_CAP_ROLE_SWAP */
-
-#ifdef CONFIG_WATER_DETECTION
-	typec_water_protection_wait,
-	typec_water_protection,
-#endif /* CONFIG_WATER_DETECTION */
-
-	typec_unattachwait_pe,	/* Wait Policy Engine go to Idle */
-};
 
 #if TYPEC_INFO_ENABLE || TCPC_INFO_ENABLE
 static const char *const typec_state_name[] = {
@@ -364,11 +284,11 @@ static int typec_check_water_status(struct tcpc_device *tcpc)
 #ifdef CONFIG_TYPEC_CAP_NORP_SRC
 static bool typec_try_enter_norp_src(struct tcpc_device *tcpc)
 {
-	if (tcpci_check_vbus_valid_from_ic(tcpc) &&
-	    typec_is_cc_no_res() &&
-	    tcpc->typec_state == typec_unattached_snk) {
-		TYPEC_INFO("norp_src=1\n");
-		tcpc_enable_timer(tcpc, TYPEC_TIMER_NORP_SRC);
+	if (tcpci_check_vbus_valid(tcpc)) {
+		if (tcpc->typec_state == typec_unattached_snk) {
+			TYPEC_INFO("norp_src=1\n");
+			tcpc_enable_timer(tcpc, TYPEC_TIMER_NORP_SRC);
+		}
 		return true;
 	}
 
@@ -2824,41 +2744,13 @@ int tcpc_typec_handle_wd(struct tcpc_device *tcpc, bool wd)
 		return 0;
 
 	TYPEC_INFO("%s %d\n", __func__, wd);
-	if (!wd) {
-		tcpci_set_water_protection(tcpc, false);
+	tcpc->wd_already = wd;
+	tcpci_set_water_protection(tcpc, wd);
+	if (wd)
+		ret = tcpci_set_cc(tcpc, TYPEC_CC_OPEN);
+	else
 		tcpc_typec_error_recovery(tcpc);
-		goto out;
-	}
-
-#ifdef CONFIG_MTK_KERNEL_POWER_OFF_CHARGING
-	if (tcpc->bootmode == 8 || tcpc->bootmode == 9) {
-		TYPEC_INFO("KPOC does not enter water protection\n");
-		goto out;
-	}
-#endif /* CONFIG_MTK_KERNEL_POWER_OFF_CHARGING */
-
-	tcpc->typec_attach_new = TYPEC_UNATTACHED;
-	ret = tcpci_set_cc(tcpc, TYPEC_CC_OPEN);
-#ifdef CONFIG_TCPC_VSAFE0V_DETECT_IC
-	ret = tcpci_is_vsafe0v(tcpc);
-	if (ret == 0) {
-		TYPEC_NEW_STATE(typec_water_protection_wait);
-		typec_wait_ps_change(tcpc, TYPEC_WAIT_PS_SRC_VSAFE0V);
-	} else {
-		TYPEC_NEW_STATE(typec_water_protection);
-		tcpci_set_water_protection(tcpc, true);
-	}
-#else
-	/* TODO: Wait ps change ? */
-#endif /* CONFIG_TCPC_VSAFE0V_DETECT_IC */
-
-out:
 	tcpci_notify_wd_status(tcpc, wd);
-	if (tcpc->typec_state == typec_water_protection ||
-	    tcpc->typec_state == typec_water_protection_wait) {
-		typec_alert_attach_state_change(tcpc);
-		tcpc->typec_attach_old = tcpc->typec_attach_new;
-	}
 	return ret;
 }
 #endif /* CONFIG_WATER_DETECTION */
