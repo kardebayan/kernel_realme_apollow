@@ -1534,7 +1534,9 @@ static int __init gps_mod_init(void)
 {
 	int ret = 0;
 
+#ifndef MTK_WCN_REMOVE_KERNEL_MODULE
 	mtk_wcn_stpgps_drv_init();
+#endif
 	#ifdef CONFIG_MTK_GPS_EMI
 	mtk_gps_emi_init();
 	#endif
@@ -1547,7 +1549,9 @@ static int __init gps_mod_init(void)
 /*****************************************************************************/
 static void gps_mod_exit(void)
 {
+#ifndef MTK_WCN_REMOVE_KERNEL_MODULE
 	mtk_wcn_stpgps_drv_exit();
+#endif
 	#ifdef CONFIG_MTK_GPS_EMI
 	mtk_gps_emi_exit();
 	#endif
