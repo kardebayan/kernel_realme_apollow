@@ -132,10 +132,8 @@ int usb_choose_configuration(struct usb_device *udev)
 		 */
 
 		/* Rule out configs that draw too much bus current */
-		if (usb_get_max_power(udev, c) > udev->bus_mA) {
-			insufficient_power++;
-			continue;
-		}
+		pr_info("usb_choose_configuration max_power %u, bus_mA %u \n",
+			usb_get_max_power(udev, c), udev->bus_mA);
 
 		/* When the first config's first interface is one of Microsoft's
 		 * pet nonstandard Ethernet-over-USB protocols, ignore it unless
