@@ -355,10 +355,10 @@ int ged_bridge_ge_get(
 		return -EFAULT;
 	}
 	// check output buffer alloc size
-	if (output_buffer_size !=
+	if (output_buffer_size <
 		header_size +
 		(psGET_IN->uint32_size * sizeof(uint32_t))) {
-		GED_PDEBUG("[%s] output_buffer_size (%d byte) != header_size + u32_size (%d byte)",
+		pr_info("[%s] output_buffer_size (%d byte) < header_size + u32_size (%d byte)",
 			__func__,
 			(unsigned int)output_buffer_size,
 			(unsigned int)(header_size +
@@ -393,10 +393,10 @@ int ged_bridge_ge_set(
 		return -EFAULT;
 	}
 	// check input buffer alloc size
-	if (input_buffer_size !=
+	if (input_buffer_size <
 		header_size +
 		(psSET_IN->uint32_size * sizeof(uint32_t))) {
-		GED_PDEBUG("[%s] input_buffer_size (%d byte) != header_size + u32_size (%d byte)",
+		pr_info("[%s] input_buffer_size (%d byte) < header_size + u32_size (%d byte)",
 			__func__,
 			(unsigned int)input_buffer_size,
 			(unsigned int)(header_size +
