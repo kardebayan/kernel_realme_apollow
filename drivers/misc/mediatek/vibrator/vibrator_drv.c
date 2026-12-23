@@ -150,6 +150,7 @@ static ssize_t vibr_activate_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t size)
 {
 	unsigned int activate = 0, dur = 0;
+	struct vibrator_hw *hw = mt_get_cust_vibrator_hw();
 	ssize_t ret;
 
 	ret = kstrtouint(buf, 10, &activate);
@@ -158,6 +159,8 @@ static ssize_t vibr_activate_store(struct device *dev,
 		return ret;
 	}
 	dur = atomic_read(&g_mt_vib->vibr_dur);
+	if (hw && dur < hw->vib_timer && hrtimer_active(&g_mt_vib->vibr_timer))
+		return size;
 	vibrator_enable(dur, activate);
 	ret = size;
 	return ret;
