@@ -415,6 +415,8 @@ int mtk_dbgtop_dfd_timeout(int value)
 	value &= MTK_DBGTOP_DFD_TIMEOUT_MASK;
 	/* break if dfd timeout >= target value */
 	tmp = readl(IOMEM(MTK_DBGTOP_LATCH_CTL2));
+	if ((tmp & MTK_DBGTOP_DFD_TIMEOUT_MASK) >= (unsigned int)value)
+		return 0;
 
 	/* set dfd timeout */
 	tmp &= ~MTK_DBGTOP_DFD_TIMEOUT_MASK;
