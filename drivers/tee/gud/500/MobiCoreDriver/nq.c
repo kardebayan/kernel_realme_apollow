@@ -298,7 +298,11 @@ cpumask_t tee_set_affinity(void)
 		     l_ctx.default_affinity_mask,
 		     cpumask_pr_args(&old_affinity),
 		     current->pid);
-	set_cpus_allowed_ptr(current, to_cpumask(&affinity));
+	if (current->flags & PF_NO_SETAFFINITY) {
+		mc_dev_devel("Skip set_cpus_allowed_ptr as PF_NO_SETAFFINITY masked (pid = %u)", current->pid);
+	} else {
+		set_cpus_allowed_ptr(current, to_cpumask(&affinity));
+	}
 
 	return old_affinity;
 }
@@ -313,7 +317,11 @@ void tee_restore_affinity(cpumask_t old_affinity)
 		     l_ctx.default_affinity_mask,
 		     cpumask_pr_args(&current_affinity),
 		     current->pid);
-	set_cpus_allowed_ptr(current, &old_affinity);
+	if (current->flags & PF_NO_SETAFFINITY) {
+		mc_dev_devel("Skip set_cpus_allowed_ptr as PF_NO_SETAFFINITY masked (pid = %u)", current->pid);
+	} else {
+		set_cpus_allowed_ptr(current, &old_affinity);
+	}
 }
 
 void nq_session_init(struct nq_session *session, bool is_gp)
@@ -847,6 +855,7 @@ static s32 tee_schedule(uintptr_t arg, unsigned int *timeout_ms)
 	struct fc_s_yield resp;
 	bool tee_halted;
 	u32 req_workers;
+	s32 worker;
 	int ret, id = (int)arg;
 	*timeout_ms = 0;
 
@@ -933,13 +942,6 @@ static s32 tee_schedule(uintptr_t arg, unsigned int *timeout_ms)
 		run         = get_workers();
 		req_workers = get_required_workers();
 
-		/* If SWd has more threads to run, then add a worker */
-		if (run < req_workers && run < NQ_TEE_WORKER_THREADS) {
-			mc_dev_devel("[%d] R1 run=%d sc=%d", id, run,
-				     req_workers);
-			wake_up(&l_ctx.workers_wq);
-		}
-
 		/* If SWd has less threads to run, then current worker */
 		/* likely goes sleeping.                               */
 		if (run > req_workers) {
@@ -949,6 +951,14 @@ static s32 tee_schedule(uintptr_t arg, unsigned int *timeout_ms)
 			ret = 0;
 			goto exit;
 		}
+
+		/* If SWd has more threads to run, then add workers, */
+		/* starting from the last one                        */
+		for (worker = NQ_TEE_WORKER_THREADS - 1;
+		     worker >= 0 && run < req_workers &&
+		     run < NQ_TEE_WORKER_THREADS; worker--)
+			if (wake_up_process(l_ctx.tee_worker[worker]))
+				run++;
 	}
 
 exit:
