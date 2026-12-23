@@ -19,6 +19,8 @@
 #include <linux/tty.h>
 #include <linux/tty_flip.h>
 #include <linux/delay.h>
+#include <linux/pinctrl/consumer.h>
+#include <mt-plat/mtk_boot.h>
 
 #include "8250.h"
 
@@ -598,6 +600,23 @@ static int mtk8250_probe(struct platform_device *pdev)
 			return err;
 	} else
 		return -ENODEV;
+
+	if (get_boot_mode() != FACTORY_BOOT &&
+	    get_boot_mode() != ATE_FACTORY_BOOT) {
+		struct pinctrl *pinctrl = devm_pinctrl_get(&pdev->dev);
+		struct pinctrl_state *rx, *tx;
+
+		if (!IS_ERR(pinctrl)) {
+			rx = pinctrl_lookup_state(pinctrl, "uart0_rx_gpio");
+			tx = pinctrl_lookup_state(pinctrl, "uart0_tx_gpio");
+			if (!IS_ERR(rx))
+				pinctrl_select_state(pinctrl, rx);
+			if (!IS_ERR(tx))
+				pinctrl_select_state(pinctrl, tx);
+			if (!IS_ERR(rx) || !IS_ERR(tx))
+				return -ENODEV;
+		}
+	}
 
 	spin_lock_init(&uart.port.lock);
 	uart.port.mapbase = regs->start;
